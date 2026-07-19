@@ -1,0 +1,11 @@
+FROM Node
+
+workdir /app
+
+copy package.json /app
+
+run npm install
+
+copy . .
+
+CMD ["node","server.js"]

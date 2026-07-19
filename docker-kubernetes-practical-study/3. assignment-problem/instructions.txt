@@ -1,0 +1,69 @@
+Dockerize BOTH apps - the Python and the Node app.
+
+1) Create appropriate images for both apps (two separate images!).
+HINT: Have a brief look at the app code to configure your images correctly!
+
+2) Launch a container for each created image, making sure, 
+that the app inside the container works correctly and is usable.
+
+3) Re-create both containers and assign names to both containers.
+Use these names to stop and restart both containers.
+
+4) Clean up (remove) all stopped (and running) containers, 
+clean up all created images.
+
+5) Re-build the images - this time with names and tags assigned to them.
+
+6) Run new containers based on the re-built images, ensuring that the containers
+are removed automatically when stopped.
+
+
+
+
+ANSWERS:
+
+1. create separate docker files :
+    1. inside node app-> FROM node, workdir /app COPY . /app RUN npm install CMD ["node","filename.js"]
+    2. inside Python app-> FROM Python:3.14, workdir /app COPY . /app CMD ["python","filename.py"]
+
+    and then docker build both of them separately.
+
+2. Run the container by suing this image 
+    1. docker run -p 3000:8080 <image sha for node/express app> (this will create and run ) [modifications. use -d(detached mode) --rm(auto remove once the container is closed.)]
+    2. docker run -it <image sha for python app>(this will open an interactive window if needed)[modifications use -d ,and --rm]
+
+3. Stop them both the container.
+    Get the running containers list by using docker ps (if nothing here  means all the containers are stopped) good to go
+    docker rm for removing them
+
+    Rerun them with names :
+    1. NOde app 
+        docker run -d --name nodeApp -p(external port:internalPort defined in dockerfile) <image sha>
+    2. Python app
+        docker run -it --name pyApp <image sha>
+
+    Now to stop them use names : 
+        docker stop nodeApp
+        docker stop pyApp
+
+        docker start -p 3000:8080 nodeApp
+        docker start -ai pyApp
+
+4. Remove the containers first then images
+    docker rm nodeApp pyApp
+    docker images purge
+
+5. Recreate images with new names
+    1. Name Without tags
+        docker build -t pyAppImage .
+        docker build -t nodeAppImage .
+    2. Name with tags
+        docker build -t pyAppImage:1
+        docker build -t nodeAppImage:1
+
+6.
+Run new containers based on names (with or without tags)
+    docker run -p 3000:8080 --name nodeContainer  nodeApp:1
+    docker run -it  --name pyContainer pyApp:1
+
+    modification we can use --rm tag for auto deletion of container

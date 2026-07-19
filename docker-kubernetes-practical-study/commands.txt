@@ -1,0 +1,242 @@
+docker build .
+docker run <image id>
+docker run  -d <image id> (-d detached mode)
+
+specify port:
+docker run -p <interactive external port:internal exposed port (should match dockerfile exposed port)>
+
+listing containers:
+docker ps (running conainers only)
+docker ps -a (all containers)
+
+existing containers:
+docker start <container id or name> (attached mode)
+docker stop <container id or name>
+
+reattaching to a container:
+docker attach <container id or name>
+
+starting a container in interactive mode 
+docker start -i <container name>
+Note: We can combine -t with -t command for accessing it via terminal 
+
+
+removing docker container
+docker rm <container name or id>
+
+removing docker image
+docker rmi <image name>
+
+removing multiple images
+1. docker rmi <image names spearated by space>
+2. docker image prune
+
+Automatic removal of container once the container is stopped :   use (--rm)
+docker rm -p <external port>:<internal port>  --rm  <image hash or name>
+
+Copy contents in running containers container path starts with <container-name:>
+1. Local to running container
+    docker cp <source> <container-name:<desitination path>>
+2. from container to local
+    docker cp <container-name:<source path>> <local destination path>
+
+Inspecting images
+docker image inspect <image hash or name>
+
+Creating an image tag or renaming the image tag to any newer one
+docker tag <from tag> <to tag> 
+
+Logging in to docker hub locally
+docker login
+    1. this first one propt will ask for username
+    2. the second one will be your password
+
+Pushing to docker Hub
+1. create an account if it already doesnt exist.
+2. Create a repository on docker hub(Image name that matches) 
+        Repository name generally is in this format  username/image-name(or reponame)
+        if it has a specific verison numer username/image-name:version 
+            eg node:latest or python:3.14
+
+3. Rename the local image tag to match exactly as in docker hub repository we created
+4. Login the docker using docker login (if not already done)
+5.  docker push username/image-name:tag
+
+6.Pulling the same image back from docker hub.
+    docker pull username/image-name or username/imagename:tag
+
+7. Creating a volume and attaching it to running container
+    1. Temporary Volume -> volume attached until container is running managed by docker.
+        VOLUME [ '<pATH TO app (say nodemodules in side app folder)'] in dockerfile or
+        docker run -v /app/node_modules directly inside temrinal
+
+    2. Persistent Volume-> Managed by user and is not removed when a container is stopped
+        docker run -v <custom-volume-name>:<path to volume destination>
+        eg: docker run -v  feedback:/app/feedback
+
+    3. Bind Volume-> It is a storage in local computer that gets attached to docker container.
+        Benifit of bind container is that any change in local file system is instantly reflected on docker container.
+        Note: the program which is currently being executed doesnt see the change instantly
+        we need to re run the server to pick up latest changes.
+        We can install auto relaod functionality/packages to pickup any file system changes.
+        eg: docker run -v </pathtocode>:</app/dockerpath>
+
+    We can combine the above approaches using -v and it will be something like this 
+    docker run -d -p 3000:80 --name feedback-app --rm -v feedback:/app/feedback -v /app/node_modules -v "<absolute path to app>:/app" feedback-app-image:nodemon
+
+8. See the logs
+    docker logs <container name or sha>
+9. for node app running using nodemon in windows natively works fine 
+    however when we using it inside a docker container 
+    (even though we bind the app folder it doesn't pick the changes up)
+   we need to restart the pod in that case. 
+
+10: adding readonly restriction on bind mount/volume (:only for dev not prod)
+    -v <bind mount local path:<path on docker container>:ro -> 
+            ro = READ ONLY.
+    eg:  docker run -v "<my drive folder path>/feedback-node-app:/app:ro"
+
+    usage:
+    docker run -d -p 3000:80 --rm  --name feedback-app
+    -v feedback:/app/feedback                              -> NAMED VOLUME
+    -v "<my drive folder path>/feedback-node-app:/app:ro"  -> BIND MOUNT WITH RO restriction
+    -v /app/temp -v /app/node_modules                      -> 2 anonymous volumes
+    feedback-app-image:nodemon  0> image name
+
+11. volume precedence in case of conflicts is 
+    the specific the path on docker container the higher the precedence
+    eg: -v /app vs -v /app/node_modules so 2nd one is more specific than first:
+        2nd one takes precendence on this folder data for this folder will be populated from 2nd volume instead of first
+
+12 docker ignore file can be used if we dont want to copy each and everything from our base folder 
+    say in dockerfile we write copy command as copy . . 
+    but if we specify thefolders we want to ignore in dockerignore 
+    all the mentioned folders will be skipped while copying to docker image
+
+13 setting up the environment variable in docker file:
+ ENV key default value -> say port is what we are configuring 
+ so docker file we will write as ENV PORT 8080
+
+ and since we registered this variable now we can use it 
+ EXPOSE $PORT -$ sign is prefixed before accessing any variable defined.
+
+How to use it :
+    1. Providing the valueon the go. using --e or --env keyword 
+        docker run --e PORT=8080 or docker run --env PORT=8080
+
+    2. Providing the value in env file and docker wil read it from file.
+        1.Create an .env file declare property PORT=8080
+        2.Provide the file path using --env-file 
+
+        docker run --env-file=./.env -p 3000:port (specified in env file for mapping it here)
+
+14. Arguments passing in docker containers for image building
+    1. Inside DOCKERFILE using ARG command:  
+         
+            Declare        ARG DEFAULT_PORT=80
+            Use            ENV PORT $DEFAULT_PORT
+
+    2. Using --build-arg flag in docker run 
+        docker build -t feedback-app --build-arg DEFAULT_PORT=80 .
+
+        Note:
+        use ARG for configuration values that should affect how an image is built, 
+        use ENV for configuration values that you want to be accessible 
+        at runtime when the container is running.
+
+16. Networking from within a container.
+    1. External api that are accessible directly needs no special configurations.
+
+    2. Container to Local service  
+        Considering we need to access a service running locally on a system from docker container:
+         for the code to work with external service (say database running on localhost:27017) 
+             and we need to access from our docker container 
+                    (running locally on windows or linyux based system):
+        
+            we need to replace localhost -> to "host.docker.internal" (this)
+            eg general ->
+                url http//:localhost:5000 -> http://host.docker.internal:5000 
+            or for mongodb -> 
+                mongodb://localhost:27017 -> mongodb://host.docker.internal:27017
+
+        (this) basically gets transformed as a localhost or 127.0.0.1 internally 
+        we dont have to manually update it when running an image in a container.
+
+    3. Docker Container to Container - Communication.
+
+        CONSIDER we have ran command -> docker run mongo-> we see mongo container is up and running 
+            but we wont be able to use or access it direclty :
+                Both localhost or using host.docker.internal
+            Now how to access it:
+                1. Long step manual way-> 
+                    use docker inspect mongo. look out for ipAddress
+                    Copy the ip and replace in our code first and then rebuild and run that container
+                    Surely this works but until the mongo container is restarted.
+                    If it restarts ip will change and we need to stop and rebuild our container again.
+                    Eg:
+                        MONGO CONTIANER HAS IP: 172.17.0.2 our existing code:
+                        monogdb://localhost:27017 or mongodb:host.docker.internal:27017
+
+                        we need to modify this line to
+                        mongodb://172.17.0.2:27017 and then rebuild image and start the container.
+
+                    Definatly not the ideal way. Comparatively diffuclt and long.
+
+                2. Ideal step the proper docker way.
+
+                1. Creating a local network of docker using network command provided by docker 
+                    1. create a nre network 
+                    2. add this network to docker run command
+
+                    docker network create <network -name of our choice>
+                    docker network create fav-network
+
+                2. Accessing the other service say mongodb container from our container.
+                    existing url-> monogdb://host.docker.internal:27017 
+                            or localhost:27017 or mongodb:<old hardcoded container ip>:27017
+                    
+                    if 2 containers are in same network we dont need an ip now, 
+                            the container name will work
+                    
+                    new url-> mongodb://<mongodb-container-name>:27017  
+                    
+                    eg. considering container name for mongodb is mongodb 
+                        (we used --name mongodbCont in docker run) if we havent used the --name we use auto assigned name
+                    
+                    url => mongodb://mongodbCont:27017 this works perfectly now. 
+                        
+                        no ip address or localhost hardcoding needed.
+            
+
+                3. Now use the network while running containers
+                    docker run -d -name mongodb --network fav-network mongo 
+                    docker run -d -p 3000:3000 -name fav-app-name --network fav-network fav-app-image
+
+                    Now these 2 are in same network
+
+        Note: For container to container communication we dont need any -p command , 
+            Internally in a same docker network the containers are free to access other containers
+
+        How it is working internally? is it replacing our source code ?
+        No it is not changing our source code
+        It intercepts the request it checks if the host.docker.internal is present or it finds a container name:
+        It is automatically resolving the ip address and it is redirecting the request to that container to fulfill it.  
+
+    Docker Network Driver:
+        Wha is it?:  
+                It is a pluggable component that defines how containers communicate with each other
+                or with external networks
+        Types:
+            1. Bridge (Default) -> isolated internal network on host allows conatiner to container  using ip or container name
+            2. Host-> Removes isolation, allows usage of host network direclty.
+            3. Overlay -> Used for multi-host network-> enables communication to  containers on a different network Used in Docker swarm
+            4. macvlan -> Assigns a unique mac address to each container which appears as a physical device on network
+            5. None -> Disables all networking for a container ,providing only a loopback interface .Best for containers which doesn't need external connectivity.
+            6. Third Party Plugins
+
+            How to define --driver <network type name>
+            Usage : docker network create --driver bridge fav-network (Bridge is default so we omit it generally)
+
+
+            Loop back interface: A virtual network interface that allows device to send and recieve data to itself without any phusical network connection
+            Eg: localhost (or 127.0.0.1 ip) Usage mock api testing using mock servers hosted locally within a container.

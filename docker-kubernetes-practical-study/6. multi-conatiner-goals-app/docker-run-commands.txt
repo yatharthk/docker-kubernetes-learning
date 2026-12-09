@@ -1,0 +1,51 @@
+1. Create a network (used for all 3 parts of the app  to communicate)
+
+docker network create goals-net
+
+2. launch the mongodb container
+
+docker run --name mongodb -e MONGO_INITDB_ROOT_USERNAME=user -e MONGO_INITDB_ROOT_PASSSWORD=password -v data:/data/db -d --rm --network goals-net mongo
+
+3. Build and Launch Backend app
+    3.1 Build app docker build -t goals-node .
+    3.2 Run the app
+
+        docker run --name goals-backend -e MONGODB_USERNAME=user -e MONGODB_PASSSWORD=password
+        -v logs:/app/logs
+        -v C:\docker-kubernetes-practical-study\6. multi-conatiner-goals-app\node-backend:/app
+        -v /app/node_modules
+        --rm -d 
+        --network goals-net
+        -p 80:80
+        goals-node
+
+4. Build and Launch Front End react app
+    4.1 Build -> docker build -t goals-fe .
+    4.2 Launch 
+
+    docker run --name goals-frontend
+    -v C:\docker-kubernetes-practical-study\6. multi-conatiner-goals-app\react-frontend\goals-app\src:/app/src
+    --rm -d 
+    -p 3000:3000 
+    -it
+    goals-fe
+
+
+5.Stopping containers
+docker stop mongodb goals-backend goals-frontend
+
+6.Cleanup networks and volumes
+    docker network rm goals-net
+
+    list volumes: docker volume ls
+    Remove volumes : docker volume rm <name>
+
+
+    Clean up containers:
+    docker ps -a
+    docker rm <name>
+
+
+    Clean up images
+    docker images prune
+

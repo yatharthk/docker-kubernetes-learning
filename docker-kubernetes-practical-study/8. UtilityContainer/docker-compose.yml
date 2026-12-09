@@ -1,0 +1,8 @@
+version: '3.8'
+services:
+  npm:
+    build: ./  #dockerfile is in same directory as this compose file is thus ./ will work
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./:/app

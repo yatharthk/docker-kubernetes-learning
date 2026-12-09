@@ -1,0 +1,66 @@
+version: "3.8"
+services:
+  mongodb:
+    image: 'mongo' #this image propety scans and works with existing images, if it is not present use "build"
+    volumes:
+      - data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: user
+      MONGO_INITDB_ROOT_PASSWORD: password
+    env_file:
+      - ./env/mongo.env
+    # networks:
+    #   - goals-net # this is optional as when we declare compose file ,network is already created by the tool.
+  
+  
+  backend:
+    # image: goals-backend # DEFINE ONLY IF IT EXISTS. other wise comment and use below command
+
+     # WAY1: USE BUILD: PATH HERE DIRECLTY (DONT SPECIFY THE FILE NAME IF IT IS DEFAULT.ie. Dockerfile).
+    build: ./node-backend
+
+    # WAY2: BUILD.CONTEXT -> PATH TO DOCKERFILE and 
+    # build:
+    #     # if Dockerfile is with different name use dockerfile: <filename>
+    #   context: ../node-backend  
+      # dockerfile: Dockerfile-dev or Dockerfile-prod or any custom name you chose
+
+    ports:
+      - "8080:80"
+    # networks:
+    #   - goals-net (optional)
+    volumes:
+      - logs:/app/logs
+      - ./node-backend:/app
+      - /app/node_modules
+    env_file:
+      - ./env/backend.env
+    depends_on: # this option is only available in docker compose and this depends on another container/service
+      - mongodb # EXACT SAME NAME USED IN CONFIGS/property in services (MENTIONED ABOVE)
+    #define any custom args if needed
+    # args:
+      # someArg:1
+
+
+  frontend:
+    build: ./react-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./react-frontend/goals-app/src:/app/src  
+
+    # Now since this service had -it to interact with it. we need to specify below 2 fields
+    stdin_open: true
+    tty: true
+    depends_on:
+      - backend
+
+
+
+volumes: #specify only named volumes here
+  data: # this named volume needs to be kept as is (i.e. blank thsi denotes that this volume is being created and can be shared )
+  logs:
+
+
+
+  

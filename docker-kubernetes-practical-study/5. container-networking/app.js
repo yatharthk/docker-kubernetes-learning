@@ -1,6 +1,5 @@
 const express = require("express")
 const bodyParser = require("body-parser");
-const e = require("express");
 
 const app = express();
 
